@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimarket Locator - Semarang GIS</title>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        /* Hide elements until Vue is ready */
+        [v-cloak] {
+            display: none;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background-color: #f5f5f5;
+        }
+        
+        #app {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+        
+        header {
+            background-color: #2c3e50;
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+        
+        .map-container {
+            flex: 3;
+            height: 100%;
+        }
+        
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .sidebar {
+            flex: 1;
+            background-color: white;
+            padding: 1rem;
+            overflow-y: auto;
+            border-left: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filters {
+            margin-bottom: 1rem;
+        }
+
+        .search-box {
+            width: 100%;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .filter-select {
+            width: 100%;
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .reset-btn {
+            width: 100%;
+            padding: 0.5rem;
+            margin-bottom: 1rem;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .reset-btn:hover {
+            background-color: #2980b9;
+        }
+
+        .location-list {
+            flex: 1;
+            overflow-y: auto;
+            list-style: none;
+            margin-bottom: 1rem;
+        }
+
+        .location-item {
+            padding: 0.75rem;
+            border-bottom: 1px solid #eee;
+            cursor: pointer;
+            border-radius: 4px;
+            margin-bottom: 0.25rem;
+        }
+
+        .location-item:hover {
+            background-color: #e3f2fd;
+        }
+
+        .info-panel {
+            margin-top: auto;
+            padding: 1rem;
+            background-color: #f9f9f9;
+            border-radius: 4px;
+        }
+
+        .stats {
+            margin-bottom: 1rem;
+        }
+
+        .stats h3 {
+            margin-top: 0;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+        }
+
+        .stats p {
+            margin: 0.25rem 0;
+        }
+
+        .popular-products {
+            margin-top: 1rem;
+        }
+
+        .popular-products h4 {
+            margin-top: 0.5rem;
+            margin-bottom: 0.5rem;
+            color: #2c3e50;
+        }
+
+        .product-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.25rem 0;
+        }
+
+        /* Modal styles */
+        .modal {
+            display: block;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 5% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            max-width: 600px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+
+        .modal-header h2 {
+            margin: 0;
+            color: #2c3e50;
+        }
+
+        .close {
+            color: #aaa;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #000;
+        }
+
+        .modal-body {
+            margin: 15px 0;
+        }
+
+        .modal-body p {
+            margin: 8px 0;
+        }
+
+        .products-section ul {
+            margin: 5px 0 0 20px;
+        }
+
+        .modal-footer {
+            margin-top: 15px;
+            text-align: right;
+            border-top: 1px solid #eee;
+            padding-top: 15px;
+        }
+
+        .modal-footer button {
+            background-color: #3498db;
+            color: white;
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .modal-footer button:hover {
+            background-color: #2980b9;
+        }
+
+        .modal-backdrop {
+            display: block;
+            position: fixed;
+            z-index: 999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* CRUD Form styles */
+        .crud-form {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1001;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            max-width: 600px;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .crud-form h3 {
+            margin-top: 0;
+            color: #2c3e50;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+        .form-group textarea {
+            height: 80px;
+            resize: vertical;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background-color: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #2980b9;
+        }
+
+        .btn-secondary {
+            background-color: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #7f8c8d;
+        }
+
+        .btn-danger {
+            background-color: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background-color: #c0392b;
+        }
+
+        .form-error {
+            color: #e74c3c;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .crud-form-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.4);
+            z-index: 1000;
+        }
+
+        .crud-controls {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .btn-add {
+            background-color: #27ae60;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .btn-add:hover {
+            background-color: #219653;
+        }
+    </style>
+</head>
+<body>
+    <div id="app" v-cloak>
+        <header>
+            <h1>Minimarket Locator - Semarang</h1>
+            <p>GIS Information System for Minimarket Locations</p>
+        </header>
+        <div class="container">
+            <div class="map-container">
+                <div id="map"></div>
+            </div>
+            <div class="sidebar">
+                <div class="crud-controls">
+                    <button class="btn-add" @click="showCrudForm = true; isEditing = false; resetForm()">+ Add Minimarket</button>
+                </div>
+                <div class="filters">
+                    <input type="text" class="search-box" placeholder="Search minimarket, address, product..." v-model="searchQuery">
+                    <select class="filter-select" v-model="selectedKelurahan">
+                        <option value="">All Kelurahan</option>
+                        <option v-for="kelurahan in uniqueKelurahan" :key="kelurahan" :value="kelurahan">
+                            {{ kelurahan }}
+                        </option>
+                    </select>
+                    <button class="reset-btn" @click="resetFilters">Reset Filters</button>
+                </div>
+                <ul class="location-list">
+                    <li class="location-item" v-for="location in filteredLocations" :key="location.id" @click="centerMapOnLocation(location)">
+                        <strong>{{ location.name }}</strong><br>
+                        <small>{{ location.address }}</small><br>
+                        <small>Products: {{ location.products.join(', ') }}</small>
+                        <div style="margin-top: 5px;">
+                            <button class="btn btn-secondary" @click.stop="editMinimarket(location)">Edit</button>
+                            <button class="btn btn-danger" @click.stop="deleteMinimarket(location.id)">Delete</button>
+                        </div>
+                    </li>
+                </ul>
+                <div class="info-panel">
+                    <div class="stats">
+                        <h3>Statistics</h3>
+                        <p><strong>Total Minimarkets:</strong> {{ stats.totalLocations }}</p>
+                        <p><strong>Kelurahan Coverage:</strong> {{ stats.uniqueKelurahan }}</p>
+                    </div>
+                    <div class="popular-products">
+                        <h4>Popular Products:</h4>
+                        <div v-for="product in stats.popularProducts" :key="product.name" class="product-item">
+                            <span>{{ product.name }}</span>
+                            <span>{{ product.count }} locations</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CRUD Form -->
+        <div class="crud-form-backdrop" v-if="showCrudForm" @click="showCrudForm = false"></div>
+        <div class="crud-form" v-if="showCrudForm">
+            <h3>{{ isEditing ? 'Edit Minimarket' : 'Add New Minimarket' }}</h3>
+            <form @submit.prevent="isEditing ? updateMinimarket() : createMinimarket()">
+                <div class="form-group">
+                    <label for="name">Name:</label>
+                    <input type="text" id="name" v-model="currentMinimarket.name" required>
+                </div>
+                <div class="form-group">
+                    <label for="address">Address:</label>
+                    <input type="text" id="address" v-model="currentMinimarket.address" required>
+                </div>
+                <div class="form-group">
+                    <label for="kelurahan">Kelurahan:</label>
+                    <input type="text" id="kelurahan" v-model="currentMinimarket.kelurahan" required>
+                </div>
+                <div class="form-group">
+                    <label for="latitude">Latitude:</label>
+                    <input type="number" id="latitude" v-model.number="currentMinimarket.latitude" step="any" required>
+                </div>
+                <div class="form-group">
+                    <label for="longitude">Longitude:</label>
+                    <input type="number" id="longitude" v-model.number="currentMinimarket.longitude" step="any" required>
+                </div>
+                <div class="form-group">
+                    <label for="type">Type:</label>
+                    <select id="type" v-model="currentMinimarket.type">
+                        <option value="Minimarket">Minimarket</option>
+                        <option value="Supermarket">Supermarket</option>
+                        <option value="Convenience Store">Convenience Store</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="products">Products (comma separated):</label>
+                    <textarea id="products" v-model="productInput" placeholder="Food, Beverages, Daily Essentials"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="opening_hours">Opening Hours:</label>
+                    <input type="text" id="opening_hours" v-model="currentMinimarket.opening_hours" placeholder="e.g., 24 hours or 06:00-22:00">
+                </div>
+                <div class="form-group">
+                    <label for="contact">Contact:</label>
+                    <input type="text" id="contact" v-model="currentMinimarket.contact" placeholder="Phone number">
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" @click="showCrudForm = false">Cancel</button>
+                    <button type="submit" class="btn btn-primary">{{ isEditing ? 'Update' : 'Create' }}</button>
+                    <button v-if="isEditing" type="button" class="btn btn-danger" @click="confirmDeleteMinimarket(currentMinimarket.id)">Delete</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Modal for detailed location information -->
+        <div id="location-modal" class="modal" v-if="showModal && selectedLocation">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>{{ selectedLocation.name }}</h2>
+                    <span class="close" @click="closeModal">&times;</span>
+                </div>
+                <div class="modal-body">
+                    <p><strong>Address:</strong> {{ selectedLocation.address }}</p>
+                    <p><strong>Neighborhood (Kelurahan):</strong> {{ selectedLocation.kelurahan }}</p>
+                    <p><strong>Type:</strong> {{ selectedLocation.type }}</p>
+                    <p><strong>Opening Hours:</strong> {{ selectedLocation.opening_hours }}</p>
+                    <p><strong>Contact:</strong> {{ selectedLocation.contact }}</p>
+                    <div class="products-section">
+                        <strong>Products:</strong>
+                        <ul>
+                            <li v-for="product in selectedLocation.products" :key="product">{{ product }}</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button style="margin: 2px;" class="btn" @click="centerMapOnLocation(selectedLocation)">Show on Map</button>
+                    <button style="margin: 2px;" class="btn btn-secondary" @click="editMinimarketFromModal(selectedLocation)">Edit</button>
+                    <button style="margin: 2px;" class="btn btn-danger" @click="deleteMinimarketFromModal(selectedLocation.id)">Delete</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal backdrop -->
+        <div id="modal-backdrop" class="modal-backdrop" v-if="showModal && selectedLocation" @click="closeModal"></div>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="src/main.js"></script>
+
+</body>
+</html>

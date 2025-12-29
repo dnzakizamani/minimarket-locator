@@ -1,0 +1,29 @@
+{
+  "name": "gis-minimarket-semarang",
+  "version": "1.0.0",
+  "description": "GIS application for minimarket locations in Semarang city",
+  "main": "server.js",
+  "scripts": {
+    "dev": "PORT=3332 node server.js",
+    "start": "PORT=3332 node server.js",
+    "build": "echo 'Build completed'"
+  },
+  "keywords": [
+    "gis",
+    "vue",
+    "leaflet",
+    "maps",
+    "geographic",
+    "semarang",
+    "minimarket"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "sqlite3": "^5.1.7"
+  },
+  "devDependencies": {
+    "serve": "^14.2.1"
+  }
+}
